@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>resume maker</title>
+  <style>
+
+    body {
+      margin: 0;
+      display: flex;
+      height: 100vh;
+      font-family: Georgia, serif;
+    }
+
+    /* left panel */
+    #editor {
+      width: 320px;
+      min-width: 320px;
+      padding: 14px;
+      background: #f0f0f0;
+      border-right: 1px solid #ccc;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 12px;
+    }
+
+    #editor h2 { margin: 0 0 3px; font-size: 14px; }
+
+    #editor input,
+    #editor textarea {
+      width: 100%;
+      box-sizing: border-box;
+      font-family: monospace;
+      font-size: 12px;
+      padding: 3px 5px;
+      border: 1px solid #bbb;
+      margin-bottom: 5px;
+    }
+
+    #editor textarea { height: 55px; resize: vertical; }
+    #editor label { display: block; color: #666; margin-top: 6px; margin-bottom: 2px; }
+    #editor hr { border: none; border-top: 1px solid #ccc; margin: 10px 0; }
+    #editor button { font-size: 11px; padding: 2px 7px; cursor: pointer; margin-right: 3px; margin-bottom: 3px; }
+    #editor .slabel { font-weight: bold; margin: 8px 0 4px; }
+
+    #egg-hint { font-size: 10px; color: #999; margin-top: 2px; }
+
+    .job-entry {
+      border: 1px dashed #bbb;
+      padding: 6px;
+      margin-bottom: 5px;
+      background: white;
+      position: relative;
+    }
+
+    .job-entry .rm {
+      position: absolute;
+      top: 4px; right: 4px;
+      font-size: 10px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: #999;
+    }
+
+    /* right side / preview */
+    #preview {
+      flex: 1;
+      overflow-y: auto;
+      background: #ddd;
+      padding: 30px;
+    }
+
+    #resume {
+      width: 660px;
+      margin: 0 auto;
+      background: white;
+      padding: 50px 55px;
+      min-height: 850px;
+      box-shadow: 1px 2px 6px rgba(0,0,0,0.2);
+    }
+
+    #resume h1 {
+      margin: 0 0 3px;
+      font-size: 28px;
+    }
+
+    .r-subtitle {
+      color: #555;
+      font-style: italic;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .r-contact {
+      font-size: 12px;
+      color: #444;
+      margin-bottom: 18px;
+    }
+
+    /* section headers */
+    #resume h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid black;
+      margin: 18px 0 7px;
+      padding-bottom: 2px;
+    }
+
+    #resume p { font-size: 13px; line-height: 1.6; margin: 0 0 6px; }
+
+    .rjob { margin-bottom: 12px; }
+
+    .rjob-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .rjob-top .title { font-weight: bold; }
+    .rjob-top .dates { color: #666; font-size: 12px; }
+    .rjob .company { font-size: 12px; color: #555; margin-bottom: 3px; }
+    .rjob .desc { font-size: 12px; line-height: 1.55; color: #333; white-space: pre-wrap; }
+
+    .r-skills { font-size: 13px; line-height: 1.8; }
+
+    /* terminal mode - just slap a class on body */
+    body.term #preview { background: #000; }
+
+    body.term #resume {
+      background: #0d0d0d;
+      color: #00ff00;
+      font-family: monospace;
+      font-size: 12px;
+    }
+
+    body.term #resume h1,
+    body.term #resume h2 {
+      color: #00ff00;
+      border-color: #00ff00;
+      font-family: monospace;
+      font-weight: normal;
+    }
+
+    body.term #resume .r-subtitle,
+    body.term #resume .r-contact,
+    body.term #resume .company,
+    body.term #resume .dates {
+      color: #009900;
+    }
+
+    body.term #resume .desc,
+    body.term #resume .title,
+    body.term #resume p,
+    body.term #resume .r-skills { color: #aaffaa; }
+
+    /* blinking cursor thing for terminal mode */
+    #termcursor { display: none; }
+    body.term #termcursor {
+      display: inline-block;
+      width: 8px;
+      height: 13px;
+      background: #00ff00;
+      vertical-align: middle;
+      animation: cur 1s step-end infinite;
+    }
+    @keyframes cur { 50% { opacity: 0; } }
+
+    /* the secret panel */
+    #eggpanel {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.92);
+      color: #ddd;
+      font-family: monospace;
+      font-size: 13px;
+      padding: 48px 56px;
+      overflow-y: auto;
+      z-index: 50;
+    }
+
+    #eggpanel h2 { color: white; font-size: 22px; margin-bottom: 4px; }
+    #eggpanel .sub { color: #777; font-size: 11px; margin-bottom: 24px; }
+    #eggpanel h3 { color: #aaa; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 8px; border-bottom: 1px solid #333; padding-bottom: 3px; }
+
+    #eggpanel label { display: block; color: #888; font-size: 11px; margin-top: 8px; margin-bottom: 2px; }
+
+    #eggpanel input[type=color] {
+      width: 36px; height: 22px;
+      padding: 0; border: 1px solid #444;
+      background: none; cursor: pointer;
+      vertical-align: middle;
+    }
+
+    #eggpanel input[type=range] { width: 150px; vertical-align: middle; }
+
+    #eggpanel select {
+      font-family: monospace;
+      font-size: 12px;
+      background: #1a1a1a;
+      color: #ddd;
+      border: 1px solid #444;
+      padding: 2px 4px;
+    }
+
+    #eggpanel .val { color: #aaa; font-size: 12px; margin-left: 6px; }
+
+    #eggpanel .btns { margin-top: 20px; }
+
+    #eggpanel button {
+      font-family: monospace;
+      font-size: 12px;
+      padding: 5px 14px;
+      cursor: pointer;
+      margin-right: 8px;
+    }
+
+    #eggpanel .savebtn { background: white; border: 1px solid white; color: black; }
+    #eggpanel .resetbtn { background: none; border: 1px solid #555; color: #888; }
+    #eggpanel .resetbtn:hover { border-color: #aaa; color: #ccc; }
+
+    /* confetti canvas */
+    #confcanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      display: none;
+      z-index: 49;
+    }
+
+    @media print {
+      #editor { display: none; }
+      #preview { padding: 0; background: none; }
+      #resume { box-shadow: none; width: 100%; padding: 0; }
+      /* if someone prints in terminal mode just give them normal */
+      body.term #resume {
+        background: white;
+        color: black;
+        font-family: Georgia, serif;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+<div id="editor">
+
+  <h2>resume maker</h2>
+  <div id="egg-hint">✦ there's an easter egg somewhere in here</div>
+
+  <hr>
+
+  <button onclick="window.print()">print / pdf</button>
+  <button onclick="save()">save</button>
+  <label style="display:inline; cursor:pointer;">
+    load <input type="file" accept=".json" onchange="load(event)" style="display:none">
+  </label>
+
+  <hr>
+
+  <button id="termBtn" onclick="toggleTerm()">terminal mode</button>
+
+  <hr>
+
+  <div class="slabel">basics</div>
+
+  <label>name</label>
+  <input id="iname" placeholder="Jane Doe" oninput="render()">
+
+  <label>title / role</label>
+  <input id="ititle" placeholder="Software Engineer" oninput="render()">
+
+  <label>email</label>
+  <input id="iemail" placeholder="jane@email.com" oninput="render()">
+
+  <label>phone</label>
+  <input id="iphone" placeholder="555-0100" oninput="render()">
+
+  <label>location</label>
+  <input id="ilocation" placeholder="New York, NY" oninput="render()">
+
+  <label>website</label>
+  <input id="iwebsite" placeholder="github.com/jane" oninput="render()">
+
+  <hr>
+
+  <div class="slabel">summary</div>
+  <textarea id="isummary" placeholder="quick bio..." oninput="render()"></textarea>
+
+  <hr>
+
+  <div class="slabel">experience</div>
+  <div id="explist"></div>
+  <button onclick="addJob()">+ job</button>
+
+  <hr>
+
+  <div class="slabel">education</div>
+  <div id="edulist"></div>
+  <button onclick="addEdu()">+ school</button>
+
+  <hr>
+
+  <div class="slabel">skills</div>
+  <input id="iskills" placeholder="JS, Python, React..." oninput="render()">
+  <div style="font-size:10px; color:#999; margin-top:2px;">comma separated</div>
+
+</div>
+
+<div id="preview">
+  <div id="resume"></div>
+</div>
+
+<!-- secret customization panel, opens with konami code -->
+<div id="eggpanel">
+  <h2>good instincts! 🎉</h2>
+  <div class="sub">you found it. here's some stuff most people don't get to touch.</div>
+
+  <h3>customize</h3>
+
+  <label>accent color (headings, borders)</label>
+  <input type="color" id="cAccent" value="#000000" oninput="applyStyles()">
+  <span class="val" id="cAccentVal">#000000</span>
+
+  <label>name size</label>
+  <input type="range" id="cNameSize" min="20" max="50" value="28" oninput="applyStyles()">
+  <span class="val" id="cNameSizeVal">28px</span>
+
+  <label>body text size</label>
+  <input type="range" id="cBodySize" min="10" max="16" value="13" oninput="applyStyles()">
+  <span class="val" id="cBodySizeVal">13px</span>
+
+  <label>font</label>
+  <select id="cFont" onchange="applyStyles()">
+    <option value="Georgia, serif">Georgia (default)</option>
+    <option value="'Times New Roman', serif">Times New Roman</option>
+    <option value="monospace">Monospace</option>
+    <option value="Arial, sans-serif">Arial</option>
+    <option value="Garamond, serif">Garamond</option>
+  </select>
+
+  <label>section line</label>
+  <select id="cDivider" onchange="applyStyles()">
+    <option value="1px solid">solid</option>
+    <option value="2px solid">thick</option>
+    <option value="1px dashed">dashed</option>
+    <option value="1px dotted">dotted</option>
+    <option value="none">none</option>
+  </select>
+
+  <label>line spacing</label>
+  <input type="range" id="cLeading" min="1.2" max="2.2" step="0.1" value="1.6" oninput="applyStyles()">
+  <span class="val" id="cLeadingVal">1.6</span>
+
+  <div class="btns">
+    <button class="savebtn" onclick="closeEgg()">looks good, close</button>
+    <button class="resetbtn" onclick="resetStyles()">reset</button>
+  </div>
+</div>
+
+<canvas id="confcanvas"></canvas>
+
+<script>
+
+  var jobs = []
+  var schools = []
+  var termMode = false
+  var confAnim = null
+
+  // ----- editor stuff -----
+
+  function addJob() {
+    jobs.push({ id: Date.now(), title: '', co: '', dates: '', desc: '' })
+    rebuildEditor()
+    render()
+  }
+
+  function addEdu() {
+    schools.push({ id: Date.now(), deg: '', school: '', dates: '', notes: '' })
+    rebuildEditor()
+    render()
+  }
+
+  function removeJob(id) {
+    jobs = jobs.filter(function(j) { return j.id != id })
+    rebuildEditor()
+    render()
+  }
+
+  function removeEdu(id) {
+    schools = schools.filter(function(s) { return s.id != id })
+    rebuildEditor()
+    render()
+  }
+
+  function updateJob(id, field, val) {
+    var job = jobs.find(function(j) { return j.id == id })
+    if (job) job[field] = val
+    render()
+  }
+
+  function updateEdu(id, field, val) {
+    var s = schools.find(function(s) { return s.id == id })
+    if (s) s[field] = val
+    render()
+  }
+
+  function rebuildEditor() {
+    var expHtml = ''
+    for (var i = 0; i < jobs.length; i++) {
+      var j = jobs[i]
+      expHtml += '<div class="job-entry">'
+      expHtml += '<button class="rm" onclick="removeJob(' + j.id + ')">✕</button>'
+      expHtml += '<input placeholder="job title" value="' + esc(j.title) + '" oninput="updateJob(' + j.id + ',\'title\',this.value)">'
+      expHtml += '<input placeholder="company" value="' + esc(j.co) + '" oninput="updateJob(' + j.id + ',\'co\',this.value)">'
+      expHtml += '<input placeholder="dates" value="' + esc(j.dates) + '" oninput="updateJob(' + j.id + ',\'dates\',this.value)">'
+      expHtml += '<textarea placeholder="what you did..." oninput="updateJob(' + j.id + ',\'desc\',this.value)">' + esc(j.desc) + '</textarea>'
+      expHtml += '</div>'
+    }
+    document.getElementById('explist').innerHTML = expHtml
+
+    var eduHtml = ''
+    for (var i = 0; i < schools.length; i++) {
+      var s = schools[i]
+      eduHtml += '<div class="job-entry">'
+      eduHtml += '<button class="rm" onclick="removeEdu(' + s.id + ')">✕</button>'
+      eduHtml += '<input placeholder="degree" value="' + esc(s.deg) + '" oninput="updateEdu(' + s.id + ',\'deg\',this.value)">'
+      eduHtml += '<input placeholder="school" value="' + esc(s.school) + '" oninput="updateEdu(' + s.id + ',\'school\',this.value)">'
+      eduHtml += '<input placeholder="dates" value="' + esc(s.dates) + '" oninput="updateEdu(' + s.id + ',\'dates\',this.value)">'
+      eduHtml += '<textarea placeholder="notes, GPA etc..." oninput="updateEdu(' + s.id + ',\'notes\',this.value)">' + esc(s.notes) + '</textarea>'
+      eduHtml += '</div>'
+    }
+    document.getElementById('edulist').innerHTML = eduHtml
+  }
+
+  // ----- rendering the resume preview -----
+
+  function val(id) {
+    var el = document.getElementById(id)
+    return el ? el.value : ''
+  }
+
+  function esc(str) {
+    if (!str) return ''
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+  }
+
+  function render() {
+    var name = val('iname')
+    var title = val('ititle')
+    var skills = val('iskills').split(',').map(function(s) { return s.trim() }).filter(Boolean)
+
+    // contact line
+    var contactBits = []
+    if (val('iemail')) contactBits.push(val('iemail'))
+    if (val('iphone')) contactBits.push(val('iphone'))
+    if (val('ilocation')) contactBits.push(val('ilocation'))
+    if (val('iwebsite')) contactBits.push(val('iwebsite'))
+
+    var out = ''
+    out += '<h1>' + (esc(name) || 'Your Name') + '</h1>'
+
+    if (title) out += '<div class="r-subtitle">' + esc(title) + '</div>'
+    if (contactBits.length) out += '<div class="r-contact">' + contactBits.map(esc).join(' &middot; ') + '</div>'
+
+    if (val('isummary')) {
+      out += '<h2>about</h2>'
+      out += '<p>' + esc(val('isummary')) + '</p>'
+    }
+
+    if (jobs.length > 0) {
+      out += '<h2>experience</h2>'
+      for (var i = 0; i < jobs.length; i++) {
+        var j = jobs[i]
+        out += '<div class="rjob">'
+        out += '<div class="rjob-top">'
+        out += '<span class="title">' + (esc(j.title) || 'Title') + '</span>'
+        out += '<span class="dates">' + esc(j.dates) + '</span>'
+        out += '</div>'
+        if (j.co) out += '<div class="company">' + esc(j.co) + '</div>'
+        if (j.desc) out += '<div class="desc">' + esc(j.desc) + '</div>'
+        out += '</div>'
+      }
+    }
+
+    if (schools.length > 0) {
+      out += '<h2>education</h2>'
+      for (var i = 0; i < schools.length; i++) {
+        var s = schools[i]
+        out += '<div class="rjob">'
+        out += '<div class="rjob-top">'
+        out += '<span class="title">' + (esc(s.deg) || 'Degree') + '</span>'
+        out += '<span class="dates">' + esc(s.dates) + '</span>'
+        out += '</div>'
+        if (s.school) out += '<div class="company">' + esc(s.school) + '</div>'
+        if (s.notes) out += '<div class="desc">' + esc(s.notes) + '</div>'
+        out += '</div>'
+      }
+    }
+
+    if (skills.length) {
+      out += '<h2>skills</h2>'
+      out += '<div class="r-skills">' + skills.map(esc).join(' &middot; ') + '</div>'
+    }
+
+    if (termMode) out += '<br><br><span id="termcursor"></span>'
+
+    document.getElementById('resume').innerHTML = out
+    applyStyles()
+  }
+
+  // ----- terminal mode -----
+
+  function toggleTerm() {
+    termMode = !termMode
+    document.body.classList.toggle('term', termMode)
+    document.getElementById('termBtn').textContent = termMode ? '✓ terminal on' : 'terminal mode'
+    render()
+  }
+
+  // ----- konami code -----
+
+  var konamiSeq = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a']
+  var konamiIdx = 0
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === konamiSeq[konamiIdx]) {
+      konamiIdx++
+      if (konamiIdx === konamiSeq.length) {
+        konamiIdx = 0
+        openEgg()
+      }
+    } else {
+      konamiIdx = 0
+    }
+
+    if (e.key === 'Escape') closeEgg()
+  })
+
+  function openEgg() {
+    document.getElementById('eggpanel').style.display = 'block'
+    startConfetti()
+  }
+
+  function closeEgg() {
+    document.getElementById('eggpanel').style.display = 'none'
+    stopConfetti()
+  }
+
+  // ----- customization -----
+
+  function applyStyles() {
+    var accent   = document.getElementById('cAccent').value
+    var nameSize = document.getElementById('cNameSize').value
+    var bodySize = document.getElementById('cBodySize').value
+    var font     = document.getElementById('cFont').value
+    var divider  = document.getElementById('cDivider').value
+    var leading  = document.getElementById('cLeading').value
+
+    // update the little labels
+    document.getElementById('cAccentVal').textContent = accent
+    document.getElementById('cNameSizeVal').textContent = nameSize + 'px'
+    document.getElementById('cBodySizeVal').textContent = bodySize + 'px'
+    document.getElementById('cLeadingVal').textContent = leading
+
+    var r = document.getElementById('resume')
+    r.style.fontFamily = font
+
+    var h1s = r.querySelectorAll('h1')
+    for (var i = 0; i < h1s.length; i++) {
+      h1s[i].style.fontSize = nameSize + 'px'
+      h1s[i].style.color = accent
+    }
+
+    var h2s = r.querySelectorAll('h2')
+    for (var i = 0; i < h2s.length; i++) {
+      h2s[i].style.color = accent
+      h2s[i].style.borderBottom = divider === 'none' ? 'none' : divider + ' ' + accent
+    }
+
+    var textEls = r.querySelectorAll('p, .desc, .r-skills')
+    for (var i = 0; i < textEls.length; i++) {
+      textEls[i].style.fontSize = bodySize + 'px'
+      textEls[i].style.lineHeight = leading
+    }
+  }
+
+  function resetStyles() {
+    document.getElementById('cAccent').value   = '#000000'
+    document.getElementById('cNameSize').value = 28
+    document.getElementById('cBodySize').value = 13
+    document.getElementById('cFont').value     = 'Georgia, serif'
+    document.getElementById('cDivider').value  = '1px solid'
+    document.getElementById('cLeading').value  = 1.6
+    applyStyles()
+  }
+
+  // ----- confetti -----
+
+  function startConfetti() {
+    var canvas = document.getElementById('confcanvas')
+    canvas.style.display = 'block'
+    canvas.width = window.innerWidth
+    canvas.height = window.innerHeight
+
+    var ctx = canvas.getContext('2d')
+    var colors = ['#ff4444', '#ff9900', '#ffff00', '#00cc00', '#0099ff', '#cc44ff', '#ffffff']
+
+    var pieces = []
+    for (var i = 0; i < 110; i++) {
+      pieces.push({
+        x: Math.random() * canvas.width,
+        y: -15,
+        w: Math.random() * 8 + 3,
+        h: Math.random() * 5 + 2,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 3,
+        vy: Math.random() * 3.5 + 1.5,
+        angle: Math.random() * 360,
+        spin: (Math.random() - 0.5) * 5
+      })
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+      for (var i = 0; i < pieces.length; i++) {
+        var p = pieces[i]
+        ctx.save()
+        ctx.translate(p.x, p.y)
+        ctx.rotate(p.angle * Math.PI / 180)
+        ctx.fillStyle = p.color
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h)
+        ctx.restore()
+
+        p.x += p.vx
+        p.y += p.vy
+        p.angle += p.spin
+
+        if (p.y > canvas.height) {
+          p.y = -10
+          p.x = Math.random() * canvas.width
+        }
+      }
+
+      confAnim = requestAnimationFrame(draw)
+    }
+
+    draw()
+  }
+
+  function stopConfetti() {
+    if (confAnim) cancelAnimationFrame(confAnim)
+    document.getElementById('confcanvas').style.display = 'none'
+  }
+
+  // ----- save / load -----
+
+  function getCustom() {
+    return {
+      accent:   document.getElementById('cAccent').value,
+      nameSize: document.getElementById('cNameSize').value,
+      bodySize: document.getElementById('cBodySize').value,
+      font:     document.getElementById('cFont').value,
+      divider:  document.getElementById('cDivider').value,
+      leading:  document.getElementById('cLeading').value
+    }
+  }
+
+  function save() {
+    var data = {
+      name:     val('iname'),
+      title:    val('ititle'),
+      email:    val('iemail'),
+      phone:    val('iphone'),
+      location: val('ilocation'),
+      website:  val('iwebsite'),
+      summary:  val('isummary'),
+      skills:   val('iskills'),
+      jobs:     jobs,
+      schools:  schools,
+      custom:   getCustom()
+    }
+
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    var a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'resume.json'
+    a.click()
+  }
+
+  function load(event) {
+    var file = event.target.files[0]
+    if (!file) return
+
+    var reader = new FileReader()
+    reader.onload = function(e) {
+      try {
+        var d = JSON.parse(e.target.result)
+
+        var fields = ['name','title','email','phone','location','website','summary','skills']
+        for (var i = 0; i < fields.length; i++) {
+          var key = fields[i]
+          var el = document.getElementById('i' + key)
+          if (el && d[key] != null) el.value = d[key]
+        }
+
+        if (d.custom) {
+          if (d.custom.accent)   document.getElementById('cAccent').value   = d.custom.accent
+          if (d.custom.nameSize) document.getElementById('cNameSize').value = d.custom.nameSize
+          if (d.custom.bodySize) document.getElementById('cBodySize').value = d.custom.bodySize
+          if (d.custom.font)     document.getElementById('cFont').value     = d.custom.font
+          if (d.custom.divider)  document.getElementById('cDivider').value  = d.custom.divider
+          if (d.custom.leading)  document.getElementById('cLeading').value  = d.custom.leading
+        }
+
+        jobs = (d.jobs || []).map(function(j) {
+          return Object.assign({ id: Date.now() + Math.random() }, j)
+        })
+        schools = (d.schools || []).map(function(s) {
+          return Object.assign({ id: Date.now() + Math.random() }, s)
+        })
+
+        rebuildEditor()
+        render()
+
+      } catch(err) {
+        alert('could not load that file, is it valid json?')
+      }
+    }
+
+    reader.readAsText(file)
+    event.target.value = ''
+  }
+
+  // start thingy
+  render()
+
+</script>
+</body>
+</html>
